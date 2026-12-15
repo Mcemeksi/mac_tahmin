@@ -2,45 +2,53 @@ import html
 import pandas as pd
 import streamlit as st
 from sklearn.ensemble import RandomForestClassifier
- 
+
 import pixel
- 
+
 st.set_page_config(page_title="Maç Tahmini", page_icon="⚽", layout="wide")
- 
+
 LIGLER = {"Süper Lig": "T1", "Premier Lig": "E0", "La Liga": "SP1",
           "Serie A": "I1", "Bundesliga": "D1", "Ligue 1": "F1",
           "League One": "E2", "League Two": "E3"}
 K = ["Atilan", "Yenilen", "Puan"]
 GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
 e = html.escape
- 
+
 # ---------- görünüm ----------
 # Köşeler pixel pixel kırılıyor: bu clip-path tüm panellerde kullanılıyor.
 KOSE = ("polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,"
         "calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),"
         "calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,"
         "6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))")
- 
+
 st.markdown(f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap');
 :root{{--gece:#0E1730;--panel:#0A1226;--cizgi:#26345A;--yazi:#EEF0E6;--soluk:#A9B3CA;
 --ev:#3DB86A;--beraber:#7E89A6;--dep:#EF5B43;--sari:#FFD54A;--golge:#050A16;}}
 .stApp, .stApp p, .stApp label, [data-testid="stWidgetLabel"] p{{font-family:'Barlow',sans-serif;}}
 .block-container{{max-width:1100px;padding-top:1.6rem;padding-bottom:4rem;}}
+/* bütün sayfa gece stadı: arkada düz renk kalmasın */
+.stApp{{background:linear-gradient(rgba(10,19,40,.25),rgba(10,19,40,.25)),url({pixel.arkaplan_uri()}) center bottom / cover no-repeat,#0A1328;
+image-rendering:pixelated;}}
+[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"],[data-testid="stBottom"],
+[data-testid="stBottomBlockContainer"],.stMain,header{{background:transparent !important;}}
+[data-testid="stSidebar"]{{background:rgba(8,14,32,.92);}}
+.stApp button[kind^="pills"],[data-testid="stButtonGroup"] button{{background:rgba(8,14,32,.82);}}
+[data-testid="stWidgetLabel"] p{{text-shadow:0 1px 0 var(--golge);}}
 ::selection{{background:var(--sari);color:var(--golge);}}
 .px{{clip-path:{KOSE};}}
 .pxf{{font-family:'Pixelify Sans',sans-serif;}}
 .manzara{{image-rendering:pixelated;background-color:#0A1328;background-size:100% auto;background-position:center bottom;background-repeat:no-repeat;}}
 .saha{{background-size:cover!important;background-color:#1D6638!important;}}
- 
+
 /* üst sahne */
-.kapak{{position:relative;padding:clamp(28px,5vw,56px) clamp(20px,5vw,56px) 25%;
+.kapak{{position:relative;padding:clamp(40px,9vh,110px) 0 clamp(28px,6vh,64px);
 display:flex;flex-direction:column;justify-content:flex-start;margin-bottom:18px;}}
 .kapak h1{{font-family:'Pixelify Sans',sans-serif;font-weight:700;font-size:clamp(46px,8vw,92px);line-height:.95;
 color:var(--yazi);margin:0;padding:0;text-shadow:0 5px 0 var(--golge);letter-spacing:0;}}
 .kapak p{{font-size:clamp(16px,1.7vw,19px);line-height:1.45;color:#D7DDEA;max-width:46ch;margin:16px 0 0;
 text-shadow:0 2px 0 var(--golge);}}
- 
+
 /* fikstür: saha zemini */
 .stApp h2.bolum{{font-family:'Pixelify Sans',sans-serif !important;font-weight:600;font-size:clamp(28px,3.4vw,36px);color:var(--yazi);
 margin:2.6rem 0 .3rem;padding:0;}}
@@ -80,7 +88,7 @@ font-size:14px;font-weight:600;color:var(--golge);white-space:nowrap;overflow:hi
 .gol{{text-align:right;font-size:13px;color:var(--soluk);line-height:1.2;}}
 .gol b{{display:block;font-family:'Pixelify Sans',sans-serif;font-size:22px;color:var(--sari);font-weight:600;}}
 .yok{{color:var(--soluk);font-size:14px;}}
- 
+
 /* maç detayı: şehir manzarası */
 .detay{{position:relative;padding:clamp(20px,4vw,40px) clamp(20px,4vw,40px) 34%;margin-top:.4rem;}}
 .karsi{{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:16px;margin-bottom:22px;}}
@@ -110,7 +118,7 @@ font-family:'Pixelify Sans',sans-serif;font-size:13px;font-weight:700;color:var(
 box-shadow:0 2px 0 var(--golge);}}
 .form .G{{background:var(--ev);}} .form .B{{background:var(--beraber);}} .form .M{{background:var(--dep);}}
 .dipnot{{font-size:13px;color:var(--soluk);margin:10px 0 0;line-height:1.45;}}
- 
+
 @media (max-width:700px){{
 .mac{{grid-template-columns:1fr auto;gap:10px 12px;}}
 .mac .bar{{grid-column:1/-1;order:3;}} .mac .zaman{{order:2;text-align:right;}} .mac .gol{{order:4;grid-column:1/-1;text-align:left;}}
@@ -124,8 +132,8 @@ box-shadow:0 2px 0 var(--golge);}}
 @keyframes yan{{0%,40%{{opacity:.15}}50%,100%{{opacity:1}}}}
 }}
 </style>""", unsafe_allow_html=True)
- 
- 
+
+
 # ---------- veri + model (değişmedi) ----------
 @st.cache_data
 def veri_ve_model(kod):
@@ -142,33 +150,33 @@ def veri_ve_model(kod):
     m = m.sort_values("Date").reset_index(drop=True)
     m["mac_id"] = m.index
     m["Ust"] = ((m.FTHG + m.FTAG) > 2.5).astype(int)
- 
+
     ev = pd.DataFrame({"mac_id": m.mac_id, "Takim": m.HomeTeam, "Atilan": m.FTHG, "Yenilen": m.FTAG, "Ev": 1})
     dep = pd.DataFrame({"mac_id": m.mac_id, "Takim": m.AwayTeam, "Atilan": m.FTAG, "Yenilen": m.FTHG, "Ev": 0})
     uzun = pd.concat([ev, dep]).sort_values("mac_id")
     uzun["Puan"] = 0
     uzun.loc[uzun.Atilan > uzun.Yenilen, "Puan"] = 3
     uzun.loc[uzun.Atilan == uzun.Yenilen, "Puan"] = 1
- 
+
     for k in K:
         uzun[f"form_{k}"] = uzun.groupby("Takim")[k].transform(lambda s: s.shift(1).rolling(5).mean())
         uzun[f"yer_{k}"] = uzun.groupby(["Takim", "Ev"])[k].transform(lambda s: s.shift(1).rolling(5).mean())
- 
+
     f = uzun[["mac_id", "Takim"] + [f"{a}_{k}" for a in ["form", "yer"] for k in K]]
     v = m.merge(f, left_on=["mac_id", "HomeTeam"], right_on=["mac_id", "Takim"])
     v = v.merge(f, left_on=["mac_id", "AwayTeam"], right_on=["mac_id", "Takim"], suffixes=("_ev", "_dep"))
- 
+
     ozellikler = ([f"form_{k}_ev" for k in K] + [f"form_{k}_dep" for k in K] +
                   [f"yer_{k}_ev" for k in K] + [f"yer_{k}_dep" for k in K])
     v = v.dropna(subset=ozellikler)
- 
+
     sonuc_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1)
     sonuc_model.fit(v[ozellikler], v["FTR"])
     gol_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1)
     gol_model.fit(v[ozellikler], v["Ust"])
     return uzun, sonuc_model, gol_model, ozellikler, guncel
- 
- 
+
+
 @st.cache_data(ttl=3600)
 def fikstur():
     sutunlar = ["Div", "Date", "Time", "HomeTeam", "AwayTeam"]
@@ -179,8 +187,8 @@ def fikstur():
         return fx[sutunlar]
     except Exception:
         return pd.DataFrame(columns=sutunlar)
- 
- 
+
+
 def tarih_tr(gun, saat):
     """İngiltere saatindeki fikstürü Türkiye saatine çevirir: ('Cmt 20.12', '20:00')."""
     saat = "" if pd.isna(saat) else str(saat)
@@ -191,33 +199,33 @@ def tarih_tr(gun, saat):
         return f"{GUNLER[z.weekday()]} {z:%d.%m}", (f"{z:%H:%M}" if saat else "")
     except Exception:
         return str(gun), saat
- 
- 
+
+
 def arma(takim, boy=""):
     return f'<img class="arma {boy}" src="{pixel.arma(takim)}" alt="">'
- 
- 
+
+
 # ---------- üst sahne ----------
 st.markdown(
-    f'<header class="kapak px manzara" style="background-image:url({pixel.stadyum_uri()})">'
+    '<header class="kapak">'
     '<h1>Maç Tahmini v1</h1>'
     '<p>Bu haftanın maçları için 1-X-2 ve 2.5 gol tahmini. Model takımların son 5 maçtaki formuna bakıyor, '
     'geçmiş maçlarda sonucu %53 oranında doğru bildi.</p></header>', unsafe_allow_html=True)
- 
+
 lig = st.pills("Lig seç", list(LIGLER), default="Süper Lig") or "Süper Lig"
- 
+
 with st.spinner(f"{lig} verisi yükleniyor..."):
     uzun, sonuc_model, gol_model, ozellikler, guncel = veri_ve_model(LIGLER[lig])
 takimlar = sorted(uzun.Takim.unique())   # tahmin kontrolü için hepsi
- 
- 
+
+
 def son5(takim, ev=None):
     t = uzun[uzun.Takim == takim]
     if ev is not None:
         t = t[t.Ev == ev]
     return list(t.tail(5)[K].mean().values)
- 
- 
+
+
 def tahmin(ev_t, dep_t):
     if ev_t not in takimlar or dep_t not in takimlar:
         return None
@@ -227,12 +235,12 @@ def tahmin(ev_t, dep_t):
     o = dict(zip(sonuc_model.classes_, sonuc_model.predict_proba(girdi)[0]))
     ust = dict(zip(gol_model.classes_, gol_model.predict_proba(girdi)[0])).get(1, 0)
     return {"1": o["H"], "X": o["D"], "2": o["A"], "Üst 2.5": ust, "Alt 2.5": 1 - ust}
- 
- 
+
+
 def yuzde(p):
     return f"%{p * 100:.0f}"
- 
- 
+
+
 def bar(t, buyuk=False):
     s = ""
     for ad, sinif in [("1", "b1"), ("X", "bx"), ("2", "b2")]:
@@ -240,12 +248,12 @@ def bar(t, buyuk=False):
         yazi = yuzde(p) if p >= (0.08 if buyuk else 0.12) else ""
         s += f'<span class="{sinif}" style="width:{p * 100:.1f}%" title="{ad}: {yuzde(p)}">{yazi}</span>'
     return f'<div class="bar{" buyuk" if buyuk else ""}">{s}</div>'
- 
- 
+
+
 def favori(t):
     return max(["1", "X", "2"], key=lambda k: t[k])
- 
- 
+
+
 # ---------- 1) haftanın fikstürü ----------
 fx = fikstur()
 fx = fx[fx.Div == LIGLER[lig]].reset_index(drop=True)
@@ -254,9 +262,9 @@ if len(fx):
                                  dayfirst=True, errors="coerce")
     fx = fx.sort_values("_sira").reset_index(drop=True)
 tahminler = [tahmin(r.HomeTeam, r.AwayTeam) for r in fx.itertuples()]
- 
+
 st.markdown('<h2 class="bolum">Bu haftanın maçları</h2>', unsafe_allow_html=True)
- 
+
 if len(fx) == 0:
     st.markdown(f'<p class="bolum-alt">{e(lig)} için bu hafta fikstür yok. Aşağıdan iki takım seçip '
                 'kendi eşleşmeni tahmin ettirebilirsin.</p>', unsafe_allow_html=True)
@@ -277,7 +285,7 @@ else:
                   f'<p class="ust">Haftanın en net maçı</p><p class="ne">{ne}</p>'
                   f'<p class="mac-adi">{e(r.HomeTeam)} – {e(r.AwayTeam)}, {e(gun)} {e(saat)}</p></div>'
                   f'<p class="uyari">En net maç bile garanti değil: model 10 maçın yaklaşık 5\'ini doğru biliyor.</p></div>')
- 
+
     satirlar = ""
     for r, t in zip(fx.itertuples(), tahminler):
         gun, saat = tarih_tr(r.Date, r.Time)
@@ -297,7 +305,7 @@ else:
         satirlar += (f'<div class="mac">{zaman}<div class="takimlar">'
                      f'<span{ev_c}>{arma(r.HomeTeam)}<em>{e(r.HomeTeam)}</em></span>'
                      f'<span{dep_c}>{arma(r.AwayTeam)}<em>{e(r.AwayTeam)}</em></span></div>{orta}{gol}</div>')
- 
+
     st.markdown(
         f'<section class="saha px manzara" style="background-image:url({pixel.saha_uri()});background-position:center">'
         f'{tabela}'
@@ -305,7 +313,7 @@ else:
         '<span><i style="background:var(--beraber)"></i>Beraberlik</span>'
         '<span><i style="background:var(--dep)"></i>Deplasman kazanır</span></div>'
         f'<div class="liste px">{satirlar}</div></section>', unsafe_allow_html=True)
- 
+
 # ---------- 2) maç detayı ----------
 st.markdown('<h2 class="bolum">Maç detayı</h2>', unsafe_allow_html=True)
 if len(fx) > 0:
@@ -316,15 +324,15 @@ else:
     s1, s2 = st.columns(2)
     ev_t = s1.selectbox("Ev sahibi", guncel)
     dep_t = s2.selectbox("Deplasman", [t for t in guncel if t != ev_t])
- 
- 
+
+
 def form_satiri(takim):
     son = uzun[uzun.Takim == takim].tail(5)
     harf = {3: "G", 1: "B", 0: "M"}
     kutular = "".join(f'<i class="{harf[p]}">{harf[p]}</i>' for p in son.Puan)
     return f'<div class="form">{arma(takim)}<span class="ad">{e(takim)}</span>{kutular}</div>', son
- 
- 
+
+
 t = tahmin(ev_t, dep_t)
 if t is None:
     st.warning("Bu takımlardan biri için yeterli maç verisi yok, o yüzden tahmin yapılamıyor. Başka bir maç seç.")
@@ -351,4 +359,3 @@ else:
         f'<div><p class="kucuk-baslik">Son 5 maç</p>{f1}{f2}'
         f'<p class="dipnot">G galibiyet, B beraberlik, M mağlubiyet. En yeni maç en sağda.</p></div></div>',
         unsafe_allow_html=True)
- 
