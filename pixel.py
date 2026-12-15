@@ -138,13 +138,14 @@ def zemin(t, y0, renk=SIL):
 def _stadyum(t, taban):
     """Yandan bakış gece stadı: tribünler, projektörler, yeşil saha."""
     w = t.w
+    u = max(0, taban - 78)                 # projektörlerin tepe yüksekliği
     # projektör ışık konileri (dither)
     for px in (int(w * 0.12), int(w * 0.88)):
-        for i in range(taban - 14):
+        for i in range(taban - u - 14):
             yar = i * 0.45
             for xx in range(int(px - yar), int(px + yar) + 1):
                 if (xx + i) % 2 == 0 and i > 4:
-                    t.nokta(xx, 10 + i, "#1F2F5A")
+                    t.nokta(xx, u + 10 + i, "#1F2F5A")
     # tribünler: kenarlarda yüksek, ortada alçak
     for x in range(w):
         uzak = abs(x - w / 2) / (w / 2)
@@ -158,10 +159,10 @@ def _stadyum(t, taban):
         t.nokta(x, taban - rnd.randint(2, max(3, h - 2)), rnd.choice(["#2A3A66", "#2A3A66", ISIK2, "#E9EEF8"]))
     # projektör direkleri
     for px in (int(w * 0.12), int(w * 0.88)):
-        t.kutu(px, 8, 2, taban - 8, SIL)
-        t.kutu(px - 5, 4, 12, 5, SIL)
+        t.kutu(px, u + 8, 2, taban - u - 8, SIL)
+        t.kutu(px - 5, u + 4, 12, 5, SIL)
         for i in range(6):
-            t.kutu(px - 4 + i * 2, 5, 1, 3, "#FFF1B0")
+            t.kutu(px - 4 + i * 2, u + 5, 1, 3, "#FFF1B0")
     # saha
     for i, y in enumerate(range(taban, t.h)):
         t.kutu(0, y, w, 1, "#1E6B3A" if i % 2 else "#23773F")
@@ -344,6 +345,17 @@ def stadyum_uri():
 
 
 @lru_cache(maxsize=None)
+def arkaplan_uri():
+    """Bütün sayfanın arkasındaki gece stadı: üstte uzun gökyüzü, altta tribünler."""
+    w, h = 240, 150
+    t = Tuval(w, h)
+    gokyuzu(t, h - 14, tohum=17)
+    ay(t, int(w * 0.8), 22, 7)
+    _stadyum(t, h - 12)
+    return t.uri()
+
+
+@lru_cache(maxsize=None)
 def mac_sahnesi(ev_takimi):
     """Ev sahibinin şehrinden bir manzara; şehir bilinmiyorsa gece stadı."""
     sehir = TAKIM_SEHIR.get(ev_takimi)
@@ -478,4 +490,3 @@ def arma(takim):
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 t.p[y][x] = "#050A16"
     return t.uri()
- 
