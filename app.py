@@ -1,4 +1,8 @@
 import html
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pandas as pd
 import streamlit as st
 from sklearn.ensemble import RandomForestClassifier
@@ -22,7 +26,7 @@ KOSE = ("polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100
         "6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))")
 
 st.markdown(f"""<style>
-@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Press+Start+2P&family=Barlow:wght@400;500;600;700&display=swap');
 :root{{--gece:#0E1730;--panel:#0A1226;--cizgi:#26345A;--yazi:#EEF0E6;--soluk:#A9B3CA;
 --ev:#3DB86A;--beraber:#7E89A6;--dep:#EF5B43;--sari:#FFD54A;--golge:#050A16;}}
 .stApp, .stApp p, .stApp label, [data-testid="stWidgetLabel"] p{{font-family:'Barlow',sans-serif;}}
@@ -56,7 +60,7 @@ margin:2.6rem 0 .3rem;padding:0;}}
 .saha{{padding:clamp(16px,3.5vw,34px);}}
 .tabela{{background:var(--panel);border:0;padding:22px 26px;display:flex;gap:24px;align-items:center;flex-wrap:wrap;
 box-shadow:inset 0 0 0 3px #1B2747;}}
-.tabela .yuzde{{font-family:'Pixelify Sans',sans-serif;font-weight:700;font-size:clamp(60px,9vw,96px);line-height:.85;
+.tabela .yuzde{{font-family:'Press Start 2P',monospace;font-weight:400;font-size:clamp(38px,6vw,64px);line-height:.85;
 color:var(--sari);text-shadow:0 0 18px rgba(255,213,74,.35);}}
 .tabela .ust{{color:var(--soluk);font-size:15px;margin:0 0 6px;}}
 .tabela .ne{{font-family:'Pixelify Sans',sans-serif;font-weight:600;font-size:clamp(24px,3.4vw,34px);line-height:1.05;
@@ -80,13 +84,13 @@ img.arma{{width:21px;height:24px;image-rendering:pixelated;flex:none;}}
 img.arma.orta{{width:28px;height:32px;}}
 img.arma.buyuk{{width:56px;height:64px;}}
 .bar{{display:flex;height:26px;background:var(--cizgi);box-shadow:0 3px 0 var(--golge);}}
-.bar span{{display:flex;align-items:center;justify-content:center;font-family:'Pixelify Sans',sans-serif;
-font-size:14px;font-weight:600;color:var(--golge);white-space:nowrap;overflow:hidden;}}
+.bar span{{display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;
+font-size:11px;font-weight:400;color:var(--golge);white-space:nowrap;overflow:hidden;}}
 .bar .b1{{background:var(--ev);}} .bar .bx{{background:var(--beraber);}} .bar .b2{{background:var(--dep);}}
 .bar span + span{{border-left:3px solid var(--golge);}}
-.bar.buyuk{{height:46px;}} .bar.buyuk span{{font-size:19px;}}
+.bar.buyuk{{height:46px;}} .bar.buyuk span{{font-size:15px;}}
 .gol{{text-align:right;font-size:13px;color:var(--soluk);line-height:1.2;}}
-.gol b{{display:block;font-family:'Pixelify Sans',sans-serif;font-size:22px;color:var(--sari);font-weight:600;}}
+.gol b{{display:block;font-family:'Press Start 2P',monospace;font-size:15px;color:var(--sari);font-weight:400;margin-top:5px;}}
 .yok{{color:var(--soluk);font-size:14px;}}
 
 /* maç detayı: şehir manzarası */
@@ -99,7 +103,7 @@ font-size:clamp(24px,3.6vw,40px);line-height:1;color:var(--yazi);text-shadow:0 4
 .karsi .vs{{font-family:'Pixelify Sans',sans-serif;color:var(--sari);font-size:22px;padding-top:22px;}}
 .uc{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;font-size:15px;color:#D7DDEA;
 text-shadow:0 1px 0 var(--golge);}}
-.uc b{{display:block;font-family:'Pixelify Sans',sans-serif;font-size:34px;line-height:1.05;text-shadow:0 3px 0 var(--golge);}}
+.uc b{{display:block;font-family:'Press Start 2P',monospace;font-size:24px;line-height:1.05;margin-bottom:8px;text-shadow:0 3px 0 var(--golge);}}
 .uc .orta{{text-align:center;}} .uc .sag{{text-align:right;}}
 .c1{{color:var(--ev);}} .cx{{color:#C6CDE0;}} .c2{{color:var(--dep);}}
 .yer{{position:absolute;right:16px;bottom:12px;font-size:12px;color:#D7DDEA;background:rgba(5,10,22,.75);padding:3px 8px;}}
@@ -107,14 +111,14 @@ text-shadow:0 1px 0 var(--golge);}}
 box-shadow:inset 0 0 0 3px #1B2747;}}
 .kucuk-baslik{{font-weight:600;color:var(--yazi);font-size:16px;margin:0 0 12px;}}
 .golbar{{display:flex;height:32px;box-shadow:0 3px 0 var(--golge);}}
-.golbar span{{display:flex;align-items:center;padding:0 10px;font-family:'Pixelify Sans',sans-serif;font-size:15px;
-font-weight:600;white-space:nowrap;}}
+.golbar span{{display:flex;align-items:center;padding:0 10px;font-family:'Press Start 2P',monospace;font-size:11px;
+font-weight:400;white-space:nowrap;}}
 .golbar .u{{background:var(--sari);color:var(--golge);}}
 .golbar .a{{background:var(--cizgi);color:var(--yazi);justify-content:flex-end;border-left:3px solid var(--golge);}}
 .form{{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:15px;color:var(--yazi);}}
 .form .ad{{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}
 .form i{{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;
-font-family:'Pixelify Sans',sans-serif;font-size:13px;font-weight:700;color:var(--golge);margin-left:3px;
+font-family:'Press Start 2P',monospace;font-size:10px;font-weight:400;color:var(--golge);margin-left:3px;
 box-shadow:0 2px 0 var(--golge);}}
 .form .G{{background:var(--ev);}} .form .B{{background:var(--beraber);}} .form .M{{background:var(--dep);}}
 .dipnot{{font-size:13px;color:var(--soluk);margin:10px 0 0;line-height:1.45;}}
@@ -125,7 +129,7 @@ box-shadow:0 2px 0 var(--golge);}}
 .mac .gol b{{display:inline;margin-left:6px;}}
 .alt-panel{{grid-template-columns:1fr;}}
 .karsi{{grid-template-columns:1fr 1fr;}} .karsi .vs{{display:none;}}
-.uc b{{font-size:26px;}}
+.uc b{{font-size:17px;}}
 }}
 @media (prefers-reduced-motion:no-preference){{
 .tabela .yuzde{{animation:yan 1.6s steps(2,end) 1;}}
@@ -134,15 +138,21 @@ box-shadow:0 2px 0 var(--golge);}}
 </style>""", unsafe_allow_html=True)
 
 
-# ---------- veri + model (değişmedi) ----------
-@st.cache_data
+# ---------- veri + model ----------
+SEZONLAR = ["2223", "2324", "2425", "2526", "2627"]
+YENILEME = 6 * 3600          # model 6 saatte bir yeni sonuçlarla yeniden eğitilir
+
+
+def sezon_indir(kod, s):
+    try:
+        return pd.read_csv(f"https://www.football-data.co.uk/mmz4281/{s}/{kod}.csv")
+    except Exception:
+        return None
+
+
 def veri_ve_model(kod):
-    parcalar = []
-    for s in ["2223", "2324", "2425", "2526", "2627"]:
-        try:
-            parcalar.append(pd.read_csv(f"https://www.football-data.co.uk/mmz4281/{s}/{kod}.csv"))
-        except Exception:
-            pass
+    with ThreadPoolExecutor(max_workers=len(SEZONLAR)) as havuz:   # 5 sezonu aynı anda indir
+        parcalar = [p for p in havuz.map(lambda s: sezon_indir(kod, s), SEZONLAR) if p is not None]
     guncel = sorted(parcalar[-1].HomeTeam.dropna().unique())   # son sezonun takımları
     m = pd.concat(parcalar, ignore_index=True)[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]]
     m = m.dropna(subset=["FTR"])
@@ -170,11 +180,41 @@ def veri_ve_model(kod):
                   [f"yer_{k}_ev" for k in K] + [f"yer_{k}_dep" for k in K])
     v = v.dropna(subset=ozellikler)
 
-    sonuc_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1)
+    # n_jobs=-1: ağaçlar tüm işlemci çekirdeklerinde paralel eğitilir, sonuç aynı kalır
+    sonuc_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1, n_jobs=-1)
     sonuc_model.fit(v[ozellikler], v["FTR"])
-    gol_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1)
+    gol_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1, n_jobs=-1)
     gol_model.fit(v[ozellikler], v["Ust"])
+    sonuc_model.n_jobs = gol_model.n_jobs = 1     # tek maç tahmininde paralellik yavaşlatır
     return uzun, sonuc_model, gol_model, ozellikler, guncel
+
+
+@st.cache_resource
+def depo():
+    """Bütün ziyaretçiler için ortak hafıza: hazır modeller burada durur, her seferinde kopyalanmaz."""
+    return {"veri": {}, "zaman": {}, "kilit": {k: threading.Lock() for k in LIGLER.values()}}
+
+
+def lig_verisi(kod):
+    d = depo()
+    with d["kilit"][kod]:                     # aynı lig iki kere aynı anda hesaplanmasın
+        if kod not in d["veri"] or time.time() - d["zaman"][kod] > YENILEME:
+            d["veri"][kod] = veri_ve_model(kod)
+            d["zaman"][kod] = time.time()
+    return d["veri"][kod]
+
+
+@st.cache_resource
+def diger_ligleri_hazirla():
+    """Site açılınca diğer ligleri arka planda hazırlar, lig değiştirince beklemezsin."""
+    def calis():
+        for kod in LIGLER.values():
+            try:
+                lig_verisi(kod)
+            except Exception:
+                pass
+    threading.Thread(target=calis, daemon=True).start()
+    return True
 
 
 @st.cache_data(ttl=3600)
@@ -215,7 +255,8 @@ st.markdown(
 lig = st.pills("Lig seç", list(LIGLER), default="Süper Lig") or "Süper Lig"
 
 with st.spinner(f"{lig} verisi yükleniyor..."):
-    uzun, sonuc_model, gol_model, ozellikler, guncel = veri_ve_model(LIGLER[lig])
+    uzun, sonuc_model, gol_model, ozellikler, guncel = lig_verisi(LIGLER[lig])
+diger_ligleri_hazirla()
 takimlar = sorted(uzun.Takim.unique())   # tahmin kontrolü için hepsi
 
 
