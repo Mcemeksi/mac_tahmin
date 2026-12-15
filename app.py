@@ -6,7 +6,8 @@ st.set_page_config(page_title="Maç Tahmini", page_icon="⚽", layout="wide")
 st.title("⚽ Maç Tahmini v1")
 
 LIGLER = {"Süper Lig": "T1", "Premier Lig": "E0", "La Liga": "SP1",
-          "Serie A": "I1", "Bundesliga": "D1", "Ligue 1": "F1"}
+          "Serie A": "I1", "Bundesliga": "D1", "Ligue 1": "F1",
+          "League One": "E2", "League Two": "E3"}
 K = ["Atilan", "Yenilen", "Puan"]
 
 @st.cache_data
@@ -17,6 +18,7 @@ def veri_ve_model(kod):
             parcalar.append(pd.read_csv(f"https://www.football-data.co.uk/mmz4281/{s}/{kod}.csv"))
         except Exception:
             pass
+    guncel = sorted(parcalar[-1].HomeTeam.dropna().unique())   # son sezonun takımları
     m = pd.concat(parcalar, ignore_index=True)[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]]
     m = m.dropna(subset=["FTR"])
     m["Date"] = pd.to_datetime(m["Date"], dayfirst=True)
@@ -30,7 +32,8 @@ def veri_ve_model(kod):
     uzun["Puan"] = 0
     uzun.loc[uzun.Atilan > uzun.Yenilen, "Puan"] = 3
     uzun.loc[uzun.Atilan == uzun.Yenilen, "Puan"] = 1
-
+    return uzun, sonuc_model, gol_model, ozellikler, guncel
+           
     for k in K:
         uzun[f"form_{k}"] = uzun.groupby("Takim")[k].transform(lambda s: s.shift(1).rolling(5).mean())
         uzun[f"yer_{k}"] = uzun.groupby(["Takim", "Ev"])[k].transform(lambda s: s.shift(1).rolling(5).mean())
@@ -58,8 +61,8 @@ def fikstur():
         return pd.DataFrame(columns=["Div", "Date", "HomeTeam", "AwayTeam"])
 
 lig = st.selectbox("Lig", list(LIGLER))
-uzun, sonuc_model, gol_model, ozellikler = veri_ve_model(LIGLER[lig])
-takimlar = sorted(uzun.Takim.unique())
+uzun, sonuc_model, gol_model, ozellikler, guncel = veri_ve_model(LIGLER[lig])
+takimlar = sorted(uzun.Takim.unique())   # tahmin kontrolü için hepsi
 
 def son5(takim, ev=None):
     t = uzun[uzun.Takim == takim]
@@ -97,8 +100,8 @@ else:
 # ---------- 2) maç detayı ----------
 st.header("🔍 Maç detayı")
 if len(fx) > 0:
-    ev_t = st.selectbox("Ev sahibi (bu hafta evinde oynayanlar)", sorted(fx.HomeTeam))
-    dep_t = fx[fx.HomeTeam == ev_t].iloc[0].AwayTeam
+    ev_t = st.selectbox("Ev sahibi", guncel)
+    dep_t = st.selectbox("Deplasman", [t for t in guncel if t != ev_t])
     st.write(f"Rakip: **{dep_t}**")
 else:
     ev_t = st.selectbox("Ev sahibi", takimlar)
