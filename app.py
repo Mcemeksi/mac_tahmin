@@ -32,8 +32,7 @@ def veri_ve_model(kod):
     uzun["Puan"] = 0
     uzun.loc[uzun.Atilan > uzun.Yenilen, "Puan"] = 3
     uzun.loc[uzun.Atilan == uzun.Yenilen, "Puan"] = 1
-    return uzun, sonuc_model, gol_model, ozellikler, guncel
-           
+
     for k in K:
         uzun[f"form_{k}"] = uzun.groupby("Takim")[k].transform(lambda s: s.shift(1).rolling(5).mean())
         uzun[f"yer_{k}"] = uzun.groupby(["Takim", "Ev"])[k].transform(lambda s: s.shift(1).rolling(5).mean())
@@ -50,7 +49,7 @@ def veri_ve_model(kod):
     sonuc_model.fit(v[ozellikler], v["FTR"])
     gol_model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=1)
     gol_model.fit(v[ozellikler], v["Ust"])
-    return uzun, sonuc_model, gol_model, ozellikler
+    return uzun, sonuc_model, gol_model, ozellikler, guncel
 
 @st.cache_data(ttl=3600)
 def fikstur():
@@ -72,7 +71,7 @@ def son5(takim, ev=None):
 
 def tahmin(ev_t, dep_t):
     if ev_t not in takimlar or dep_t not in takimlar:
-        return None   # verisi olmayan takım (yeni çıkmış vs.)
+        return None
     girdi = pd.DataFrame([son5(ev_t) + son5(dep_t) + son5(ev_t, 1) + son5(dep_t, 0)], columns=ozellikler)
     if girdi.isna().any(axis=None):
         return None
@@ -100,12 +99,12 @@ else:
 # ---------- 2) maç detayı ----------
 st.header("🔍 Maç detayı")
 if len(fx) > 0:
-    ev_t = st.selectbox("Ev sahibi", guncel)
-    dep_t = st.selectbox("Deplasman", [t for t in guncel if t != ev_t])
+    ev_t = st.selectbox("Ev sahibi (bu hafta evinde oynayanlar)", sorted(fx.HomeTeam))
+    dep_t = fx[fx.HomeTeam == ev_t].iloc[0].AwayTeam
     st.write(f"Rakip: **{dep_t}**")
 else:
-    ev_t = st.selectbox("Ev sahibi", takimlar)
-    dep_t = st.selectbox("Deplasman", [t for t in takimlar if t != ev_t])
+    ev_t = st.selectbox("Ev sahibi", guncel)
+    dep_t = st.selectbox("Deplasman", [t for t in guncel if t != ev_t])
 
 t = tahmin(ev_t, dep_t)
 if t is None:
