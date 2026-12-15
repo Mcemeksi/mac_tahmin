@@ -52,7 +52,7 @@ def veri_ve_model(kod):
 @st.cache_data(ttl=3600)
 def fikstur():
     try:
-        fx = pd.read_csv("https://www.football-data.co.uk/fixtures.csv", encoding="latin-1")
+        fx = pd.read_csv("https://www.football-data.co.uk/fixtures.csv", encoding="utf-8-sig")
         return fx[["Div", "Date", "HomeTeam", "AwayTeam"]]
     except Exception:
         return pd.DataFrame(columns=["Div", "Date", "HomeTeam", "AwayTeam"])
