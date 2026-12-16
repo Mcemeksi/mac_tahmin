@@ -317,13 +317,354 @@ def sahne_munih(t):
     zemin(t, 64)
 
 
-SEHIRLER = {
-    "istanbul": (sahne_istanbul, "Galata Kulesi ve cami siluetleri, İstanbul"),
-    "londra": (sahne_londra, "Big Ben ve Parlamento, Londra"),
-    "paris": (sahne_paris, "Eyfel Kulesi, Paris"),
-    "roma": (sahne_roma, "Kolezyum, Roma"),
-    "barselona": (sahne_barselona, "Sagrada Família, Barselona"),
-    "munih": (sahne_munih, "Frauenkirche, Münih"),
+# ---------- daha fazla şehir ----------
+def _palmiye(t, x, taban, boy=22):
+    t.kutu(x, taban - boy, 1, boy, SIL)
+    for dx, dy in ((-4, 0), (-3, -1), (-2, -1), (-1, -1), (0, -2), (1, -1), (2, -1), (3, -1), (4, 0),
+                   (-5, 1), (5, 1), (-3, 1), (3, 1)):
+        t.nokta(x + dx, taban - boy + dy, SIL)
+
+
+def sahne_ankara(t):
+    gokyuzu(t, 64)
+    ay(t, 160, 24)
+    for x in range(30, 170):                       # Rasattepe
+        h = int(12 * (1 - ((x - 100) / 70) ** 2))
+        t.kutu(x, 64 - 8 - h, 1, h + 8, SIL2)
+    t.kutu(54, 52, 92, 4, SIL)                      # tören meydanı
+    t.kutu(68, 36, 64, 16, SIL)                     # Anıtkabir
+    t.kutu(64, 33, 72, 3, SIL)
+    for x in range(71, 129, 5):                     # sütun araları
+        t.kutu(x, 39, 2, 12, ISIK2)
+    evler(t, 0, 50, 64, tohum=41, en_yuksek=8)
+    evler(t, 150, 200, 64, tohum=42, en_yuksek=8)
+    zemin(t, 64)
+
+
+def sahne_izmir(t):
+    gokyuzu(t, 58)
+    ay(t, 30, 24)
+    tepeler(t, 58, tohum=44, yukseklik=10)
+    t.kutu(0, 54, 200, 4, SIL)                      # Konak meydanı
+    t.kutu(94, 46, 12, 8, SIL)                      # Saat Kulesi
+    t.kutu(96, 30, 8, 16, SIL)
+    t.kutu(95, 27, 10, 3, SIL)
+    t.daire(100, 27, 4, SIL, ust_yari=True)
+    t.kutu(100, 19, 1, 5, SIL)
+    t.daire(100, 34, 2.4, AY)
+    t.nokta(100, 33, SIL)
+    for x in (98, 101):
+        t.kutu(x, 40, 1, 4, ISIK)
+    for x in (62, 76, 124, 140):
+        _palmiye(t, x, 54, 20)
+    evler(t, 150, 200, 54, tohum=45, en_yuksek=10)
+    deniz(t, 58, 30)
+
+
+def sahne_karadeniz(t):
+    gokyuzu(t, 62)
+    ay(t, 40, 22)
+    tepeler(t, 62, tohum=47, yukseklik=34)
+    rnd = random.Random(48)
+    for x in range(t.w):                           # yamaçtaki çay bahçeleri ve evler
+        h = 12 + int(8 * abs(((x / 40) % 2) - 1))
+        t.kutu(x, 62 - h, 1, h, "#08142A")
+        for y in range(62 - h + 2, 62, 3):
+            if (x + y) % 4 == 0:
+                t.nokta(x, y, "#12301F")
+        if rnd.random() < 0.06:
+            t.nokta(x, 62 - rnd.randint(2, h), ISIK)
+    deniz(t, 62, 40)
+
+
+def sahne_konya(t):
+    gokyuzu(t, 64)
+    ay(t, 160, 22)
+    YESIL, YESIL2 = "#1E6E55", "#175643"
+    t.kutu(80, 46, 44, 18, SIL)
+    t.daire(90, 46, 6, SIL, ust_yari=True)
+    t.daire(116, 46, 6, SIL, ust_yari=True)
+    t.kutu(98, 24, 10, 22, YESIL)                   # Yeşil Kubbe
+    for x in (100, 103, 106):
+        t.kutu(x, 24, 1, 22, YESIL2)
+    t.ucgen(97, 23, 12, 14, YESIL)
+    t.kutu(102, 6, 2, 4, ISIK2)
+    t.kutu(132, 22, 2, 42, SIL)                     # minare
+    t.kutu(131, 30, 4, 1, SIL)
+    t.ucgen(131, 21, 4, 6, SIL)
+    pencereler(t, 80, 48, 44, 14, 0.25, tohum=51)
+    evler(t, 0, 76, 64, tohum=52, en_yuksek=9)
+    evler(t, 140, 200, 64, tohum=53, en_yuksek=9)
+    zemin(t, 64)
+
+
+def sahne_antalya(t):
+    gokyuzu(t, 64)
+    ay(t, 170, 22)
+    t.kutu(96, 20, 8, 44, SIL)                      # Yivli Minare
+    for x in (97, 99, 101, 103):
+        t.kutu(x, 24, 1, 36, "#1A2A55")
+    t.kutu(94, 28, 12, 2, SIL)
+    t.ucgen(96, 19, 8, 8, SIL)
+    evler(t, 20, 90, 64, tohum=55, en_yuksek=12)
+    _palmiye(t, 14, 64, 20)
+    t.kutu(120, 54, 80, 6, SIL)                     # falezler
+    for x in range(120, 200, 3):
+        t.nokta(x, 55, ISIK2)
+    deniz(t, 60, 170)
+    t.kutu(0, 60, 116, 4, SIL)
+
+
+def sahne_alanya(t):
+    gokyuzu(t, 60)
+    ay(t, 40, 22)
+    for x in range(110, 200):                       # kale tepesi
+        h = int(30 * ((x - 110) / 90) ** 0.6)
+        t.kutu(x, 60 - h, 1, h, SIL2)
+    for x in range(118, 196, 12):
+        h = int(30 * ((x - 110) / 90) ** 0.6)
+        t.kutu(x, 60 - h - 4, 4, 4, SIL)
+    KIZIL = "#2C1418"
+    t.kutu(84, 36, 26, 24, KIZIL)                   # Kızıl Kule
+    for x in range(84, 110, 4):
+        t.kutu(x, 33, 2, 3, KIZIL)
+    for x, y in ((90, 42), (96, 42), (102, 42), (93, 50), (99, 50)):
+        t.kutu(x, y, 1, 3, ISIK)
+    evler(t, 0, 76, 60, tohum=57, en_yuksek=8)
+    deniz(t, 60, 40)
+
+
+def sahne_kayseri(t):
+    gokyuzu(t, 64)
+    ay(t, 40, 20)
+    for x in range(t.w):                            # Erciyes
+        h = int(52 * max(0, 1 - abs(x - 128) / 80) ** 1.3)
+        t.kutu(x, 64 - h, 1, h, SIL2)
+        for y in range(64 - h, min(64, 64 - h + max(0, h - 34))):
+            if (x + y) % 2 == 0 or y < 64 - h + 4:
+                t.nokta(x, y, "#9AA6C2")
+    evler(t, 0, 200, 64, tohum=59, en_yuksek=9)
+    zemin(t, 64)
+
+
+def sahne_gaziantep(t):
+    gokyuzu(t, 64)
+    ay(t, 165, 22)
+    for i in range(18):                             # höyük
+        w = 110 - i * 3
+        t.kutu(100 - w // 2, 64 - i, w, 1, SIL2)
+    t.kutu(68, 34, 64, 14, SIL)                     # kale surları
+    for x in range(68, 132, 4):
+        t.kutu(x, 31, 2, 3, SIL)
+    for x in (66, 86, 106, 126):
+        t.daire(x + 3, 38, 6, SIL)
+        t.kutu(x - 3, 28, 12, 4, SIL)
+        t.nokta(x + 3, 36, ISIK)
+    evler(t, 0, 50, 64, tohum=61, en_yuksek=9)
+    evler(t, 150, 200, 64, tohum=62, en_yuksek=9)
+    zemin(t, 64)
+
+
+def sahne_samsun(t):
+    gokyuzu(t, 58)
+    ay(t, 160, 22)
+    tepeler(t, 58, tohum=64, yukseklik=8)
+    for i in range(8):                              # Bandırma vapuru
+        t.kutu(64 + i, 50 + i, 78 - i * 2, 1, SIL)
+    t.kutu(86, 42, 36, 8, SIL)
+    for x in range(89, 120, 4):
+        t.nokta(x, 45, ISIK)
+    t.kutu(102, 28, 6, 14, "#24161A")
+    t.kutu(102, 30, 6, 1, SIL)
+    t.kutu(78, 22, 1, 28, SIL)
+    t.kutu(132, 24, 1, 26, SIL)
+    for i in range(14):
+        t.nokta(78 + i, 23 + i // 2, "#26345A")
+        t.nokta(132 - i, 25 + i // 2, "#26345A")
+    deniz(t, 58, 160)
+
+
+def sahne_kocaeli(t):
+    gokyuzu(t, 60)
+    ay(t, 100, 22)
+    tepeler(t, 60, tohum=66, yukseklik=10)
+    for kx in (58, 142):                            # Osmangazi Köprüsü kuleleri
+        t.kutu(kx, 14, 4, 46, SIL)
+        t.kutu(kx - 1, 22, 6, 1, SIL)
+    for x in range(t.w):
+        if 60 <= x <= 142:
+            y = 15 + int(26 * (1 - ((x - 101) / 41) ** 2))
+        else:
+            y = 15 + int(abs(x - (60 if x < 60 else 142)) * 0.45)
+        t.nokta(x, min(y, 43), "#9AA6C2")
+        if x % 4 == 0 and y < 43:
+            t.kutu(x, y + 1, 1, 43 - y, "#26345A")
+    t.kutu(0, 43, 200, 2, SIL)
+    for x in range(2, 200, 6):
+        t.nokta(x, 42, ISIK)
+    deniz(t, 60, 100)
+
+
+def sahne_liverpool(t):
+    gokyuzu(t, 58)
+    ay(t, 170, 22)
+    t.kutu(64, 30, 70, 28, SIL)                     # Royal Liver Building
+    for kx in (68, 120):
+        t.kutu(kx, 14, 10, 16, SIL)
+        t.daire(kx + 5, 14, 4, SIL, ust_yari=True)
+        t.daire(kx + 5, 22, 2.5, AY)
+        t.kutu(kx + 4, 6, 3, 3, SIL)                # Liver kuşu
+        t.nokta(kx + 3, 5, SIL)
+    pencereler(t, 64, 30, 70, 28, 0.35, tohum=71)
+    evler(t, 0, 60, 58, tohum=72, en_yuksek=14)
+    evler(t, 138, 200, 58, tohum=73, en_yuksek=14)
+    deniz(t, 58, 170)
+
+
+def sahne_newcastle(t):
+    gokyuzu(t, 58)
+    ay(t, 30, 22)
+    evler(t, 0, 40, 58, tohum=75, en_yuksek=16)
+    evler(t, 160, 200, 58, tohum=76, en_yuksek=16)
+    for x in range(44, 157):                        # Tyne Köprüsü kemeri
+        y = 58 - int(38 * (1 - ((x - 100) / 56) ** 2))
+        t.kutu(x, y, 1, 3, SIL)
+        if x % 5 == 0 and y < 40:
+            t.kutu(x, y, 1, 40 - y, "#26345A")
+    t.kutu(36, 40, 128, 2, SIL)
+    for kx in (36, 156):
+        t.kutu(kx, 32, 8, 26, SIL)
+    deniz(t, 58, 30)
+
+
+def sahne_madrid(t):
+    gokyuzu(t, 64)
+    ay(t, 165, 22)
+    t.kutu(58, 34, 84, 30, SIL)                     # Puerta de Alcalá
+    t.ucgen(88, 33, 24, 8, SIL)
+    for x, kemer in ((66, False), (78, True), (95, True), (112, True), (126, False)):
+        if kemer:
+            t.kutu(x, 46, 10, 18, ISIK2)
+            t.daire(x + 5, 46, 5, ISIK2, ust_yari=True)
+        else:
+            t.kutu(x, 48, 6, 16, "#1A2A55")
+    for x in (30, 170):                             # ağaçlar
+        t.kutu(x, 48, 2, 16, SIL)
+        t.daire(x + 1, 44, 7, SIL)
+    zemin(t, 64)
+
+
+def sahne_milano(t):
+    gokyuzu(t, 64)
+    ay(t, 30, 22)
+    t.kutu(52, 34, 96, 30, SIL)                     # Duomo cephesi
+    t.ucgen(70, 34, 60, 10, SIL)
+    for x in range(52, 149, 7):
+        t.kutu(x, 20 + (abs(x - 100) // 10), 2, 14, SIL)
+        t.nokta(x, 19 + (abs(x - 100) // 10), SIL)
+    t.kutu(99, 4, 2, 22, SIL)
+    t.nokta(99, 3, ISIK)                            # Madonnina
+    for x in range(58, 146, 9):
+        t.kutu(x, 46, 3, 9, ISIK2)
+        t.nokta(x + 1, 45, ISIK2)
+    zemin(t, 64)
+
+
+def sahne_torino(t):
+    gokyuzu(t, 64)
+    ay(t, 160, 22)
+    for x in range(t.w):                            # Alpler
+        h = int(16 + 10 * abs(((x / 23) % 2) - 1))
+        t.kutu(x, 64 - h, 1, h, SIL2)
+    t.kutu(80, 46, 40, 18, SIL)                     # Mole Antonelliana
+    for i in range(18):
+        w = 30 - int(26 * (i / 18) ** 0.7)
+        t.kutu(100 - w // 2, 45 - i, w, 1, SIL)
+    t.kutu(96, 22, 8, 6, SIL)
+    for x in (98, 101):
+        t.nokta(x, 24, ISIK)
+    t.kutu(99, 2, 2, 20, SIL)
+    pencereler(t, 80, 48, 40, 14, 0.3, tohum=81)
+    evler(t, 0, 76, 64, tohum=82, en_yuksek=10)
+    evler(t, 124, 200, 64, tohum=83, en_yuksek=10)
+    zemin(t, 64)
+
+
+def sahne_berlin(t):
+    gokyuzu(t, 64)
+    ay(t, 30, 22)
+    t.kutu(56, 34, 88, 7, SIL)                      # Brandenburg Kapısı
+    t.kutu(78, 28, 44, 6, SIL)
+    t.kutu(94, 21, 12, 7, SIL)                      # dört atlı araba
+    for x in (93, 96, 103, 106):
+        t.kutu(x, 18, 2, 3, SIL)
+    for i, x in enumerate(range(58, 140, 14)):
+        t.kutu(x, 41, 5, 23, SIL)
+        if x + 5 < 140:
+            t.kutu(x + 5, 41, 9, 23, ISIK2 if i in (2, 3) else "#1A2A55")
+    evler(t, 0, 50, 64, tohum=85, en_yuksek=12)
+    evler(t, 150, 200, 64, tohum=86, en_yuksek=12)
+    zemin(t, 64)
+
+
+def sahne_napoli(t):
+    gokyuzu(t, 62)
+    ay(t, 40, 22)
+    for x in range(t.w):                            # Vezüv
+        h1 = 36 * (1 - abs(x - 120) / 70)
+        h2 = 28 * (1 - abs(x - 158) / 50)
+        h = max(0, int(max(h1, h2)))
+        t.kutu(x, 62 - h, 1, h, SIL2)
+    rnd = random.Random(88)
+    for x in range(0, 200):                         # körfezdeki şehir ışıkları
+        t.kutu(x, 58, 1, 4, SIL)
+        if rnd.random() < 0.3:
+            t.nokta(x, 59 + rnd.randint(0, 2), ISIK if rnd.random() < 0.6 else ISIK2)
+    deniz(t, 62, 40)
+
+
+def sahne_marsilya(t):
+    gokyuzu(t, 62)
+    ay(t, 165, 22)
+    for i in range(30):                             # tepe
+        w = 150 - int(i * 3.8)
+        t.kutu(100 - w // 2, 62 - i, w, 1, SIL2)
+    t.kutu(90, 26, 26, 8, SIL)                      # Notre-Dame de la Garde
+    t.kutu(100, 10, 6, 16, SIL)
+    t.nokta(102, 8, ISIK)
+    t.nokta(103, 8, ISIK)
+    t.nokta(102, 7, ISIK)
+    for x in (93, 110):
+        t.nokta(x, 29, ISIK2)
+    evler(t, 0, 40, 62, tohum=91, en_yuksek=8)
+    deniz(t, 62, 165)
+
+
+SEHIRLER = {   # (çizim, yazı, zeminin y'si: bayrak direği buraya oturur)
+    "istanbul": (sahne_istanbul, "Galata Kulesi ve cami siluetleri, İstanbul", 58),
+    "londra": (sahne_londra, "Big Ben ve Parlamento, Londra", 58),
+    "paris": (sahne_paris, "Eyfel Kulesi, Paris", 64),
+    "roma": (sahne_roma, "Kolezyum, Roma", 64),
+    "barselona": (sahne_barselona, "Sagrada Família, Barselona", 64),
+    "munih": (sahne_munih, "Frauenkirche, Münih", 64),
+    "ankara": (sahne_ankara, "Anıtkabir, Ankara", 64),
+    "izmir": (sahne_izmir, "Saat Kulesi ve Konak, İzmir", 54),
+    "karadeniz": (sahne_karadeniz, "Karadeniz yamaçları", 62),
+    "konya": (sahne_konya, "Mevlana Türbesi, Konya", 64),
+    "antalya": (sahne_antalya, "Yivli Minare ve falezler, Antalya", 60),
+    "alanya": (sahne_alanya, "Kızıl Kule, Alanya", 60),
+    "kayseri": (sahne_kayseri, "Erciyes Dağı, Kayseri", 64),
+    "gaziantep": (sahne_gaziantep, "Gaziantep Kalesi", 64),
+    "samsun": (sahne_samsun, "Bandırma Vapuru, Samsun", 58),
+    "kocaeli": (sahne_kocaeli, "Osmangazi Köprüsü, Kocaeli", 60),
+    "liverpool": (sahne_liverpool, "Royal Liver Building, Liverpool", 58),
+    "newcastle": (sahne_newcastle, "Tyne Köprüsü, Newcastle", 58),
+    "madrid": (sahne_madrid, "Puerta de Alcalá, Madrid", 64),
+    "milano": (sahne_milano, "Duomo, Milano", 64),
+    "torino": (sahne_torino, "Mole Antonelliana, Torino", 64),
+    "berlin": (sahne_berlin, "Brandenburg Kapısı, Berlin", 64),
+    "napoli": (sahne_napoli, "Vezüv Yanardağı, Napoli", 62),
+    "marsilya": (sahne_marsilya, "Notre-Dame de la Garde, Marsilya", 62),
 }
 
 TAKIM_SEHIR = {
@@ -332,6 +673,17 @@ TAKIM_SEHIR = {
     **{t: "londra" for t in ["Arsenal", "Chelsea", "Tottenham", "West Ham", "Crystal Palace", "Fulham",
                              "Brentford", "QPR", "Millwall", "Charlton", "Leyton Orient",
                              "AFC Wimbledon", "Barnet", "Bromley"]},
+    **{t: "ankara" for t in ["Genclerbirligi", "Ankaragucu", "Keciorengucu"]},
+    **{t: "izmir" for t in ["Goztep", "Karsiyaka", "Altay", "Bucaspor"]},
+    **{t: "karadeniz" for t in ["Trabzonspor", "Rizespor", "Giresunspor"]},
+    **{t: "liverpool" for t in ["Liverpool", "Everton", "Tranmere"]},
+    **{t: "madrid" for t in ["Real Madrid", "Ath Madrid", "Getafe", "Vallecano", "Leganes"]},
+    **{t: "milano" for t in ["Milan", "Inter"]},
+    **{t: "torino" for t in ["Juventus", "Torino"]},
+    **{t: "berlin" for t in ["Union Berlin", "Hertha"]},
+    "Konyaspor": "konya", "Antalyaspor": "antalya", "Alanyaspor": "alanya", "Kayserispor": "kayseri",
+    "Gaziantep": "gaziantep", "Samsunspor": "samsun", "Kocaelispor": "kocaeli",
+    "Newcastle": "newcastle", "Napoli": "napoli", "Marseille": "marsilya",
     "Paris SG": "paris", "Paris FC": "paris",
     "Roma": "roma", "Lazio": "roma",
     "Barcelona": "barselona", "Espanol": "barselona",
@@ -355,15 +707,46 @@ def arkaplan_uri():
     return t.uri()
 
 
+def bayrak_ciz(t, x, y):
+    """18x12 pixel Türk bayrağı, sol üst köşesi (x, y)."""
+    KIRMIZI, BEYAZ = "#E30A17", "#FFFFFF"
+    t.kutu(x, y, 18, 12, KIRMIZI)
+    for yy in range(12):
+        for xx in range(18):
+            dis = ((xx + .5 - 6.2) ** 2 + (yy + .5 - 6) ** 2) ** .5 <= 3.9
+            ic = ((xx + .5 - 7.3) ** 2 + (yy + .5 - 6) ** 2) ** .5 <= 3.1
+            if dis and not ic:
+                t.nokta(x + xx, y + yy, BEYAZ)
+    for dx, dy in ((10, 5), (11, 5), (12, 5), (11, 4), (11, 6), (10, 7), (12, 7), (11, 5)):   # yıldız
+        t.nokta(x + dx, y + dy, BEYAZ)
+
+
+def direkli_bayrak(t, taban):
+    t.kutu(5, 26, 1, taban - 26, "#C9D3E8")      # gönder
+    t.nokta(5, 25, ISIK)
+    bayrak_ciz(t, 6, 27)
+
+
 @lru_cache(maxsize=None)
-def mac_sahnesi(ev_takimi):
-    """Ev sahibinin şehrinden bir manzara; şehir bilinmiyorsa gece stadı."""
+def bayrak():
+    t = Tuval(18, 12)
+    bayrak_ciz(t, 0, 0)
+    return t.uri()
+
+
+@lru_cache(maxsize=None)
+def mac_sahnesi(ev_takimi, turk_bayragi=False):
+    """Ev sahibinin şehrinden bir manzara; şehir bilinmiyorsa gece stadı. Süper Lig'de direkte Türk bayrağı."""
     sehir = TAKIM_SEHIR.get(ev_takimi)
     if sehir is None:
-        return sahne_stadyum(200, 80).uri(), f"{ev_takimi} stadı, gece maçı"
-    ciz, yazi = SEHIRLER[sehir]
-    t = Tuval(200, 80)
-    ciz(t)
+        t, yazi = sahne_stadyum(200, 80), f"{ev_takimi} stadı, gece maçı"
+        taban = 68
+    else:
+        ciz, yazi, taban = SEHIRLER[sehir]
+        t = Tuval(200, 80)
+        ciz(t)
+    if turk_bayragi:
+        direkli_bayrak(t, taban)
     return t.uri(), yazi
 
 
@@ -489,4 +872,16 @@ def arma(takim):
                     0 <= y + dy < 16 and 0 <= x + dx < 14 and t.p[y + dy][x + dx] not in (None, "#050A16")
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 t.p[y][x] = "#050A16"
+    return t.uri()
+
+
+@lru_cache(maxsize=None)
+def yildiz():
+    """Küçük pixel yıldız: geçmişte çok tutan güven aralığını işaretler."""
+    desen = ["...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", "##...##"]
+    t = Tuval(7, 7)
+    for y, satir in enumerate(desen):
+        for x, ch in enumerate(satir):
+            if ch == "#":
+                t.nokta(x, y, ISIK)
     return t.uri()
